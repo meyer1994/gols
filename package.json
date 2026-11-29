@@ -1,5 +1,5 @@
 {
-  "name": "chks",
+  "name": "gols",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "typecheck": "vue-tsc --noEmit",
     "clean": "rm -rf .output .wrangler node_modules",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply chks",
+    "db:migrate": "wrangler d1 migrations apply gols",
     "cf:deploy": "wrangler --cwd .output deploy"
   },
   "dependencies": {

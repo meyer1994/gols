@@ -1,4 +1,4 @@
-# chks
+# gols
 
 One million checkboxes, shared live between everyone connected.
 

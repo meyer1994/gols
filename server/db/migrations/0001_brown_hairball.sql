@@ -1,0 +1,1 @@
+CREATE INDEX `checks_live_idx` ON `checks` (`n`) WHERE "checks"."value" = 1;

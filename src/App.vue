@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useElementSize, useMousePressed, useVirtualList } from '@vueuse/core'
+import { useElementSize, useMousePressed, useScroll, useVirtualList } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, shallowRef, triggerRef } from 'vue'
-import { BOX_COUNT } from '../shared/utils/boxes'
+import { BOX_COUNT, GRID_SIZE } from '../shared/utils/boxes'
 import { trpc } from './trpc'
 
 const CELL = 24 // px, width and height of each checkbox cell
@@ -15,6 +15,22 @@ const setCell = (n: number, state: number) => {
   triggerRef(cells)
 }
 
+const setCells = (changes: [number, number][]) => {
+  for (const [n, state] of changes) cells.value[n] = state
+  triggerRef(cells)
+}
+
+const ticking = ref(false)
+const tick = async () => {
+  ticking.value = true
+  try {
+    await trpc.tick.mutate()
+  }
+  finally {
+    ticking.value = false
+  }
+}
+
 let subscription: { unsubscribe: () => void } | undefined
 
 onMounted(async () => {
@@ -23,7 +39,7 @@ onMounted(async () => {
   for (const [n, state] of all) next[n] = state
   cells.value = next
   subscription = trpc.changes.subscribe(undefined, {
-    onData: ([n, state]) => setCell(n, state),
+    onData: setCells,
     onError: error => console.error(error),
   })
 })
@@ -35,17 +51,20 @@ const toggle = (n: number, e: Event) => {
   trpc.set.mutate([n, checked ? 1 : 0])
 }
 
-// Only the visible rows are rendered. Columns follow the container width.
+// The board is GRID_SIZE x GRID_SIZE. Only visible rows and columns are rendered.
 const scroller = ref<HTMLElement | null>(null)
 const { width } = useElementSize(scroller)
-const cols = computed(() => Math.max(1, Math.floor(width.value / CELL)))
-const rows = computed(() => Array.from({ length: Math.ceil(BOX_COUNT / cols.value) }, (_, i) => i))
+const { x: scrollX } = useScroll(scroller)
+const rows = Array.from({ length: GRID_SIZE }, (_, i) => i)
 const { list, containerProps, wrapperProps } = useVirtualList(rows, { itemHeight: CELL, overscan: 10 })
 
+const OVERSCAN_X = 10
+const firstCol = computed(() => Math.max(0, Math.floor(scrollX.value / CELL) - OVERSCAN_X))
+const lastCol = computed(() => Math.min(GRID_SIZE, Math.ceil((scrollX.value + width.value) / CELL) + OVERSCAN_X))
+
 const rowCells = (row: number) => {
-  const start = row * cols.value
-  const end = Math.min(start + cols.value, BOX_COUNT)
-  return Array.from({ length: end - start }, (_, i) => start + i)
+  const start = row * GRID_SIZE
+  return Array.from({ length: lastCol.value - firstCol.value }, (_, i) => start + firstCol.value + i)
 }
 
 // Drag with the mouse pressed to check every checkbox the pointer goes over.
@@ -82,18 +101,25 @@ const onMouseOver = (e: MouseEvent) => {
 </script>
 
 <template>
+  <button
+    class="fixed right-4 top-4 z-10 rounded bg-neutral-800 px-4 py-2 text-white shadow disabled:opacity-50"
+    :disabled="ticking"
+    @click="tick"
+  >
+    Tick
+  </button>
   <div
     :ref="(el) => { scroller = el as HTMLElement; containerProps.ref.value = el as HTMLElement }"
     class="h-screen select-none overflow-auto p-4"
     @scroll="containerProps.onScroll"
     @mouseover="onMouseOver"
   >
-    <div :style="wrapperProps.style">
+    <div :style="{ ...wrapperProps.style, width: `${GRID_SIZE * CELL}px` }">
       <div
         v-for="{ data: row } in list"
         :key="row"
         class="flex"
-        :style="{ height: `${CELL}px` }"
+        :style="{ height: `${CELL}px`, paddingLeft: `${firstCol * CELL}px` }"
       >
         <label
           v-for="n in rowCells(row)"

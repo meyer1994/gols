@@ -1,6 +1,7 @@
-# chks Agent Guide
+# gols Agent Guide
 
-One million checkboxes shared live between everyone connected. Vite + Nitro v3 + Vue +
+One million checkboxes shared live between everyone connected, forming a
+1000×1000 Game of Life board that anyone can advance with Tick. Vite + Nitro v3 + Vue +
 tRPC on Cloudflare Workers with D1 (SQLite) and a Durable Object.
 
 ## Stack
@@ -37,7 +38,8 @@ tRPC on Cloudflare Workers with D1 (SQLite) and a Durable Object.
 ```text
 all               query         public  state of every checkbox
 set               mutation      public  input [n, state]
-changes           subscription  public  events of [n, state]
+tick              mutation      public  advance Game of Life one generation
+changes           subscription  public  batches of [n, state]
 ```
 
 ## Commands

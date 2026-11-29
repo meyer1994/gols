@@ -4,7 +4,7 @@
  */
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "chks",
+  "name": "gols",
   "main": "./.output/server/index.mjs",
   "compatibility_date": "2026-11-29",
   "compatibility_flags": ["nodejs_compat"],
@@ -24,8 +24,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "chks",
-      "database_id": "6a7240dc-efc2-4f0d-a8d5-3391da40f76c",
+      "database_name": "gols",
+      "database_id": "472fa44e-8a8e-451c-b5d4-72960191d534",
       "migrations_dir": "./server/db/migrations"
     }
   ],
